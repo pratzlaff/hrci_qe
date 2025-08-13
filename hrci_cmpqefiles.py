@@ -8,19 +8,16 @@ import matplotlib
 matplotlib.rc('text', usetex=True)
 
 def read_qe(qefile, hdunum, args):
-    hdulist = astropy.io.fits.open(qefile)
-    data = hdulist[hdunum].data
-
-    qecol = 'qe'
-    if args.vinay:
-        qecol = 'newqe'
-
-    energy, qe = data.field('energy'), data.field(qecol)
-    hdulist.close()
-
-    if args.vinay:
-        energy = energy[0]
-        qe = qe[0]
+    with astropy.io.fits.open(qefile) as hdulist:
+        data = hdulist[hdunum].data
+        energy = data['energy']
+        try:
+            qe = data['qe']
+        # Vinay's format is a bit different
+        except:
+            qe = data['newqe']
+            energy = energy[0]
+            qe = qe[0]
 
     return energy, qe
 
@@ -28,10 +25,10 @@ def main():
     parser = argparse.ArgumentParser(
         description='Compare HRC-I QE files, plotting new/old.'
     )
-    parser.add_argument('-y', '--ylabel', help='Y axis label', default=r'\textrm{New / Old}')
+    parser.add_argument('-y', '--ylabel', help='Y axis label', default=r'\textrm{New / Old')
     parser.add_argument('-t', '--title', help='Plot title', default=r'\textrm{HRC-I QE Ratio}')
     parser.add_argument('-o', '--outfile', help='Output file name')
-    parser.add_argument('-v', '--vinay', action='store_true', help="Columns are in Vinay's format.")
+    parser.add_argument('-w', '--wav', action='store_true', help="Plot wavelength.")
     parser.add_argument('old')
     parser.add_argument('new')
     args = parser.parse_args()
@@ -40,9 +37,18 @@ def main():
     e2, qe2 = read_qe(args.new, 1, args)
 
     ratio = qe2 / np.interp(e2, e1, qe1)
-    wav = 12.39854 / e2
-    plt.plot(e2, ratio)
-    plt.xlabel(r'\textrm{Wavelength (\AA)}')
+    y = ratio
+    ylabel = 'Ratio'
+
+    x = e2
+    xlabel = 'Energy'
+
+    if args.wav:
+        x = 12.39854 / e2
+        xlabel = r'\textrm{Wavelength (\AA)}'
+
+    plt.plot(x, y)
+    plt.xlabel(xlabel)
     plt.ylabel(args.ylabel)
     plt.title(args.title)
 

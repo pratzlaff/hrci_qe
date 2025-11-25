@@ -2,13 +2,16 @@
 
 v=N0017
 
-mkdir -p ./hrciqe
-false && rsync -e 'ssh -p 1235' -avz --delete localhost:/data/hrc/HAT/20250509.HRCIQE/* ./hrciqe
+mkdir -p ./hrciqe_{full,half}
+true && rsync -e 'ssh -p 1235' -avz --delete localhost:/data/hrc/HAT/20251124.hrciqe/* ./hrciqe_full
+mv hrciqe_full/*half* hrciqe_half
 
-indir=./hrciqe
-outdir=./qe
-rm -rf $outdir
-perl ../N0014/qeN0014.pl \
-     --indir=$indir \
-     --outdir=$outdir \
-     --outver=$v
+for str in half full; do
+    indir=./hrciqe_$str
+    outdir=./qe_$str
+    rm -rf $outdir
+    perl ../N0014/qeN0014.pl \
+	 --indir=$indir \
+	 --outdir=$outdir \
+	 --outver=$v
+done
